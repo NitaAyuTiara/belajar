@@ -1,0 +1,66 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// 1. Model Profil Pengguna
+// Tabel ini bersinkronisasi dengan auth.users dari Supabase via Google OAuth
+model Profile {
+  id         String   @id @default(uuid()) // Menghubungkan ke ID dari Supabase Auth
+  fullName   String   @map("full_name")
+  email      String   @unique
+  role       Role     @default(USER)
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  // Relasi: Satu user bisa memiliki banyak laporan
+  complaints Complaint[]
+
+  @@map("profiles")
+}
+
+// 2. Model Laporan Pengaduan
+model Complaint {
+  id            String   @id @default(uuid())
+  title         String   @db.VarChar(100)
+  description   String   @db.Text
+  category      Category
+  imageUrl      String?  @map("image_url") // URL dari Supabase Storage
+  status        Status   @default(PENDING)
+  adminResponse String?  @map("admin_response") @db.Text
+  
+  // Relasi ke User
+  userId        String   @map("user_id")
+  user          Profile  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("complaints")
+}
+
+// 3. Enums untuk Konsistensi Data
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Status {
+  PENDING
+  PROSES
+  SELESAI
+}
+
+enum Category {
+  INFRASTRUKTUR
+  KEAMANAN
+  PELAYANAN
+  LAINNYA
+}
